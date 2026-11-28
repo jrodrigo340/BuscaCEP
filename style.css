@@ -7,3 +7,42 @@ body {
   background-color: #181818;
   color: #ffffff;
 }
+
+.notificacoes {
+  position: fixed;
+  top: 1rem;
+  right: 1rem;
+  z-index: 1080;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  width: min(360px, calc(100vw - 2rem));
+}
+
+.notificacao {
+  padding: 0.875rem 1rem;
+  border-radius: 0.5rem;
+  box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.35);
+  color: #ffffff;
+  opacity: 0;
+  transform: translateX(1rem);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.notificacao.visivel {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+.notificacao-sucesso {
+  background-color: #198754;
+}
+
+.notificacao-aviso {
+  background-color: #ffc107;
+  color: #212529;
+}
+
+.notificacao-erro {
+  background-color: #dc3545;
+}

@@ -1,9 +1,31 @@
 const campoCep = document.getElementById("cep");
 const btnBuscar = document.getElementById("btnBuscar");
 const areaMensagem = document.getElementById("mensagemCep");
+const areaNotificacoes = document.getElementById("areaNotificacoes");
 const formCadastro = document.getElementById("formCadastro");
 
 const camposEndereco = ["logradouro", "bairro", "localidade", "uf"];
+
+function notificar(texto, tipo = "sucesso") {
+  const classes = {
+    sucesso: "notificacao-sucesso",
+    aviso: "notificacao-aviso",
+    erro: "notificacao-erro",
+  };
+
+  const notificacao = document.createElement("div");
+  notificacao.className = `notificacao ${classes[tipo] || classes.sucesso}`;
+  notificacao.setAttribute("role", tipo === "erro" ? "alert" : "status");
+  notificacao.textContent = texto;
+  areaNotificacoes.appendChild(notificacao);
+
+  requestAnimationFrame(() => notificacao.classList.add("visivel"));
+
+  setTimeout(() => {
+    notificacao.classList.remove("visivel");
+    setTimeout(() => notificacao.remove(), 250);
+  }, 4000);
+}
 
 function mostrarMensagem(texto, tipo) {
   areaMensagem.innerHTML = "";
@@ -35,7 +57,9 @@ async function buscarCep() {
 
   const cep = campoCep.value.replace(/\D/g, "");
   if (cep.length !== 8) {
-    mostrarMensagem("CEP incompleto. Digite os 8 números do CEP.", "warning");
+    const mensagem = "CEP incompleto. Digite os 8 números do CEP.";
+    mostrarMensagem(mensagem, "warning");
+    notificar(mensagem, "aviso");
     campoCep.focus();
     return;
   }
@@ -53,7 +77,9 @@ async function buscarCep() {
     const dados = await resposta.json();
 
     if (dados.erro) {
-      mostrarMensagem("CEP não encontrado. Confira os números digitados.", "danger");
+      const mensagem = "CEP inexistente. Confira os números digitados.";
+      mostrarMensagem(mensagem, "danger");
+      notificar(mensagem, "erro");
       return;
     }
 
@@ -65,10 +91,9 @@ async function buscarCep() {
     document.getElementById("numero").focus();
   } catch (erro) {
     console.error("Erro ao buscar CEP:", erro);
-    mostrarMensagem(
-      "Não foi possível consultar o CEP. Verifique sua conexão e tente novamente.",
-      "danger"
-    );
+    const mensagem = "Sem conexão. Não foi possível consultar o CEP. Tente novamente.";
+    mostrarMensagem(mensagem, "danger");
+    notificar(mensagem, "erro");
   } finally {
     btnBuscar.disabled = false;
     btnBuscar.textContent = "Buscar";
@@ -90,11 +115,30 @@ campoCep.addEventListener("keydown", (evento) => {
 
 formCadastro.addEventListener("submit", (evento) => {
   evento.preventDefault();
+  evento.stopPropagation();
 
-  if (!document.getElementById("logradouro").value) {
-    mostrarMensagem("Busque o CEP antes de cadastrar.", "warning");
+  formCadastro.classList.add("was-validated");
+
+  if (!formCadastro.checkValidity()) {
+    formCadastro.reportValidity();
+    notificar("Campos obrigatórios incompletos. Confira o formulário.", "aviso");
     return;
   }
 
-  mostrarMensagem("Cadastro enviado com sucesso!", "success");
+  const cep = campoCep.value.replace(/\D/g, "");
+  if (cep.length !== 8 || !document.getElementById("logradouro").value) {
+    const mensagem = "Busque o CEP antes de cadastrar.";
+    mostrarMensagem(mensagem, "warning");
+    notificar(mensagem, "aviso");
+    campoCep.focus();
+    return;
+  }
+
+  notificar("Cadastro realizado com sucesso!", "sucesso");
+});
+
+formCadastro.addEventListener("input", (evento) => {
+  if (evento.target.checkValidity()) {
+    evento.target.classList.remove("is-invalid");
+  }
 });
